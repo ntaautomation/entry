@@ -1,10 +1,14 @@
 # Entry on the web with Cloudflare
 
+For hosting entirely on Cloudflare without an always-on origin server, use the
+[Cloudflare Worker deployment](WORKER.md). The following Docker/Tunnel option is an
+alternative for running the native Node.js server on your own hardware.
+
 Entry is a Node.js server with a persistent SQLite database per bookkeeping system
 and local receipt attachments. The deployment below runs that server on an always-on
 Linux host and publishes it through Cloudflare Tunnel with HTTPS. The application
-and its data remain on that host; this is not a static Pages deployment or a Workers
-port. A tunnel on a laptop also works, but becomes unavailable when the laptop sleeps.
+and its data remain on that host. A tunnel on a laptop also works, but becomes
+unavailable when the laptop sleeps.
 
 ## Deploy to an always-on server
 

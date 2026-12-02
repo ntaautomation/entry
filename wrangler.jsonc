@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "entry-bookkeeping",
+  "main": "dist/worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "build": { "command": "npm run build:worker" },
+  "assets": { "directory": "dist/assets", "binding": "ASSETS", "run_worker_first": true, "html_handling": "none" },
+  "durable_objects": {
+    "bindings": [{ "name": "ENTRY_STORE", "class_name": "EntryStore" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["EntryStore"] }],
+  "observability": { "enabled": true }
+}

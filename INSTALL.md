@@ -116,8 +116,9 @@ Open **`http://localhost:3000`** in your browser:
 
 ## Updating Entry
 
-For an always-on Docker deployment with persistent data and a Cloudflare HTTPS
-hostname, see [Deploying through Cloudflare](deploy/CLOUDFLARE.md).
+For hosting entirely on Cloudflare, see [Deploying to Workers](deploy/WORKER.md).
+For a Docker deployment on your own server with a Cloudflare HTTPS hostname,
+see [Deploying through Cloudflare Tunnel](deploy/CLOUDFLARE.md).
 
 Re-run the installer script, or pull manually:
 

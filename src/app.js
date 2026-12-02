@@ -30,7 +30,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.resolve(__dirname, '..', 'public');
 const MANUAL_DIR = path.resolve(__dirname, '..', 'docs', 'manual');
 
-export function createApp(dbOrCatalog) {
+export function createApp(dbOrCatalog, { serveStatic = true } = {}) {
   const app = express();
   const isMultiDb = Boolean(dbOrCatalog?.isCatalog);
   const catalog = isMultiDb ? dbOrCatalog : null;
@@ -81,7 +81,7 @@ export function createApp(dbOrCatalog) {
     }
     defaultJsonParser(req, res, next);
   });
-  app.use(express.static(PUBLIC_DIR));
+  if (serveStatic) app.use(express.static(PUBLIC_DIR));
 
   app.get('/users', (_req, res) => {
     res.redirect('/settings#users');

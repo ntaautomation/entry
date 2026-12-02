@@ -44,6 +44,10 @@ Then open **`http://localhost:3000`** in your browser.
 
 For manual installation, LAN configuration, custom data directories, service management, and backups, see **[INSTALL.md](INSTALL.md)**.
 
+For a permanent website hosted entirely on Cloudflare, see
+[Cloudflare Workers deployment](deploy/WORKER.md). This target includes durable
+database/receipt storage and needs no local server or tunnel.
+
 ---
 
 ## Tech Stack

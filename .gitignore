@@ -11,3 +11,5 @@ coverage/
 *.log
 .secrets/
 .cloudflare/
+.wrangler/
+.dev.vars*
