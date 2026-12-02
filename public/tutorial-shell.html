@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Interactive Tutorial: Mazo Resells (Year 1) — Entry</title>
+    <script src="/theme.js"></script>
     <link rel="stylesheet" href="/styles.css" />
     <style>
       html,
@@ -27,7 +28,7 @@
         height: 100vh;
         display: flex;
         flex-direction: column;
-        background: #ffffff;
+        background: var(--surface);
         border-right: 1px solid var(--border);
         flex-shrink: 0;
         z-index: 2;
@@ -35,13 +36,13 @@
       .split-resizer {
         width: 6px;
         cursor: col-resize;
-        background: #e2e8f0;
+        background: var(--border);
         flex-shrink: 0;
         transition: background 0.15s ease;
       }
       .split-resizer:hover,
       .split-resizer.dragging {
-        background: var(--primary, #2563eb);
+        background: var(--action);
       }
       .split-right {
         flex: 1;
@@ -59,7 +60,7 @@
       .split-left-head {
         padding: 14px 16px 12px 16px;
         border-bottom: 1px solid var(--border);
-        background: #f8fafc;
+        background: var(--surface-subtle);
       }
       .split-left-top {
         display: flex;
@@ -109,14 +110,14 @@
         font-weight: 500;
       }
       .tut-toast.ok {
-        background: #ecfdf5;
+        background: var(--ok-bg);
         border: 1px solid #6ee7b7;
-        color: #065f46;
+        color: var(--ok-text);
       }
       .tut-toast.err {
-        background: #fef2f2;
+        background: var(--err-bg);
         border: 1px solid #fecaca;
-        color: #991b1b;
+        color: var(--err-text);
       }
       .tut-nav-jump-row {
         display: flex;

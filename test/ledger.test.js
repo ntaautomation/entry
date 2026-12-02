@@ -3460,6 +3460,16 @@ test('Phase 3 bank & credit card reconciliation, CSV/OFX import, bank-fee adjust
   assert.equal(adj.workspace.summary.adjustedBankBalanceCents, 89600);
   assert.equal(adj.workspace.summary.bookBalanceAsOfStatementCents, 89600);
 
+  // Reimporting recognises all three cleared entries, including the posted fee.
+  const reimported = rec.importAndMatchStatement(
+    started.reconciliation.id,
+    { content: csvContent, dateFormat: 'DMY', autoClear: true },
+    undefined,
+    admin
+  );
+  assert.equal(reimported.matchedCount, 3);
+  assert.equal(reimported.unmatchedCount, 0);
+
   // Finish reconciliation
   const finished = rec.completeReconciliation(started.reconciliation.id, undefined, admin);
   assert.equal(finished.reconciliation.status, 'completed');

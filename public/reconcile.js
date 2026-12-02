@@ -43,6 +43,9 @@ export function initReconciliationUI({
     diffCard: document.getElementById('rec-diff-card'),
     bankBookBar: document.getElementById('rec-bank-book-bar'),
     importFile: document.getElementById('rec-import-file'),
+    importSource: document.getElementById('rec-import-source'),
+    importDateFormat: document.getElementById('rec-import-date-format'),
+    importAutoClear: document.getElementById('rec-import-auto-clear'),
     toggleAdjBtn: document.getElementById('rec-toggle-adj-btn'),
     clearToDateBtn: document.getElementById('rec-clear-to-date-btn'),
     editInfoBtn: document.getElementById('rec-edit-info-btn'),
@@ -217,7 +220,7 @@ export function initReconciliationUI({
       return;
     }
 
-    const offsetOptions = buildGroupedAccountOptions(['expense', 'income'], '');
+    const offsetOptions = buildGroupedAccountOptions(null, '');
     els.unmatchedList.innerHTML = unmatchedRows
       .map(
         (tx, idx) => `
@@ -228,7 +231,7 @@ export function initReconciliationUI({
             <span class="money" style="margin-left: 6px;">${formatCents(tx.amountCents)}</span>
           </div>
           <div style="display: flex; align-items: center; gap: 6px;">
-            <select class="line-account-select" data-unmatched-offset="${idx}" style="max-width: 190px;">
+            <select aria-label="Offset account for ${escapeHtml(tx.description)}" class="line-account-select" data-unmatched-offset="${idx}" style="max-width: 190px;">
               ${offsetOptions}
             </select>
             <button type="button" class="btn btn-primary btn-sm" data-post-unmatched="${idx}">
@@ -399,27 +402,43 @@ export function initReconciliationUI({
     const file = els.importFile.files?.[0];
     els.importFile.value = '';
     if (!file || !activeWorkspace) return;
+    if (file.size > 10 * 1024 * 1024) {
+      showToast('Statement files must be no larger than 10 MB.', 'err');
+      return;
+    }
+    els.importFile.disabled = true;
     try {
       const content = await file.text();
       const result = await api(
         ledgerUrl(`/api/reconciliations/${activeWorkspace.reconciliation.id}/import`),
         {
           method: 'POST',
-          body: JSON.stringify({ content, autoClear: true }),
+          body: JSON.stringify({
+            content,
+            source: els.importSource.value,
+            dateFormat: els.importDateFormat.value,
+            autoClear: els.importAutoClear.checked,
+          }),
         }
       );
       activeWorkspace = result.workspace;
       unmatchedRows = result.unmatched || [];
       renderWorkspace();
+      const skipped = result.skippedRows || [];
+      const skippedDetails = skipped.length
+        ? `<details><summary>${skipped.length} skipped row${skipped.length === 1 ? '' : 's'} — review details</summary><ul>${skipped.map((row) => `<li>Row ${row.row}: ${escapeHtml(row.reason)}</li>`).join('')}</ul></details>`
+        : '';
       renderUnmatchedRows(
-        `<span class="ocr-pill">${escapeHtml(result.format.toUpperCase())}</span> <span>Imported <strong>${result.totalImported}</strong> · Auto-matched &amp; cleared <strong>${result.matchedCount}</strong> · Unmatched <strong>${result.unmatchedCount}</strong></span>`
+        `<span class="ocr-pill">${escapeHtml(result.source === 'paypal' ? 'PayPal CSV' : result.format.toUpperCase())}</span> <span>Imported <strong>${result.totalImported}</strong> · Matched${els.importAutoClear.checked ? ' &amp; cleared' : ''} <strong>${result.matchedCount}</strong> · Unmatched <strong>${result.unmatchedCount}</strong></span>${skippedDetails}`
       );
       showToast(
-        `Imported ${result.totalImported} statement row${result.totalImported === 1 ? '' : 's'} (${result.matchedCount} auto-cleared).`,
+        `Imported ${result.totalImported} statement row${result.totalImported === 1 ? '' : 's'} (${result.matchedCount} matched${skipped.length ? `, ${skipped.length} skipped` : ''}).`,
         'ok'
       );
     } catch (err) {
       showToast(err.message, 'err');
+    } finally {
+      els.importFile.disabled = false;
     }
   });
 

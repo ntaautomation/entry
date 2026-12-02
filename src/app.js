@@ -1616,7 +1616,7 @@ export function createApp(dbOrCatalog) {
 
   /* ---------------- Bank & Credit Card Reconciliation Routes (Phase 3) ---------------- */
 
-  const statementJsonParser = express.json({ limit: '5mb' });
+  const statementJsonParser = express.json({ limit: '25mb' });
 
   app.get('/api/reconciliations', requireAuth, requirePermission('ledger.view'), (req, res) => {
     const ledgerId = getLedgerId(req);
@@ -1681,6 +1681,7 @@ export function createApp(dbOrCatalog) {
         req.params.id,
         {
           content: body.content,
+          source: body.source || 'auto',
           dateFormat: body.dateFormat || req.user?.dateFormat || 'DMY',
           invertSign: body.invertSign,
           autoClear: body.autoClear !== false,

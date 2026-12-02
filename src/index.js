@@ -1,4 +1,6 @@
 import path from 'node:path';
+import fs from 'node:fs';
+import { prepareWebAdministrators } from './web-security.js';
 import { DEFAULT_DATA_DIR } from './catalog.js';
 import { openOrMigrateCatalog } from './migrate-to-catalog.js';
 import { createApp } from './app.js';
@@ -12,6 +14,20 @@ const DATA_DIR = process.env.DATA_DIR
     : DEFAULT_DATA_DIR;
 
 const catalog = openOrMigrateCatalog(DATA_DIR);
+try {
+  const bootstrapPassword = process.env.ENTRY_BOOTSTRAP_PASSWORD_FILE
+    ? fs.readFileSync(process.env.ENTRY_BOOTSTRAP_PASSWORD_FILE, 'utf8').trim()
+    : process.env.ENTRY_BOOTSTRAP_PASSWORD || '';
+  if (bootstrapPassword || process.env.ENTRY_REQUIRE_SECURE_ADMIN === '1') {
+    prepareWebAdministrators(catalog, {
+      bootstrapPassword,
+      requireSecureAdmin: process.env.ENTRY_REQUIRE_SECURE_ADMIN === '1',
+    });
+  }
+} catch (error) {
+  catalog.closeAll();
+  throw error;
+}
 const app = createApp(catalog);
 
 const onListen = () => {

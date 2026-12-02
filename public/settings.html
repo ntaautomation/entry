@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Settings — Entry</title>
+    <script src="/theme.js"></script>
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
@@ -650,6 +651,21 @@
 
         <!-- TAB 4: My Settings (All Users) -->
         <section id="panel-my-settings" class="panel" role="tabpanel">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Appearance</h2>
+                <p class="muted">Choose the theme for Entry on this browser. Changes apply immediately.</p>
+              </div>
+            </div>
+            <div class="field">
+              <label for="appearance-theme">Theme</label>
+              <select id="appearance-theme" data-theme-select>
+                <option value="dark">Dark</option>
+                <option value="light">Light</option>
+              </select>
+            </div>
+          </div>
           <!-- Profile Card (Structured Personal Name; username & role read-only) -->
           <div class="card">
             <div class="card-header">

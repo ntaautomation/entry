@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Entry — Double-Entry Bookkeeping</title>
+    <script src="/theme.js"></script>
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
@@ -1040,9 +1041,37 @@
 
         <div class="rec-bank-book-bar" id="rec-bank-book-bar"></div>
 
+        <div class="rec-import-options form-row">
+          <div class="field">
+            <label for="rec-import-source">Statement source</label>
+            <select id="rec-import-source">
+              <option value="auto">Detect automatically</option>
+              <option value="bank">Bank / credit card</option>
+              <option value="paypal">PayPal activity (Net)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="rec-import-date-format">Dates in the file</label>
+            <select id="rec-import-date-format">
+              <option value="DMY">Day / month / year</option>
+              <option value="MDY">Month / day / year</option>
+              <option value="YMD">Year / month / day</option>
+            </select>
+          </div>
+          <label class="toggle-inline">
+            <input type="checkbox" id="rec-import-auto-clear" checked />
+            Clear matching ledger entries
+          </label>
+        </div>
+        <p class="muted rec-import-help">
+          Upload a bank CSV, PayPal activity CSV, or OFX/QFX file. Bank CSVs need Date and Amount
+          (or Debit and Credit); PayPal uses Net to match balance movements, including fees.
+          Export one currency matching this bookkeeping system. Review unmatched rows and choose
+          their accounts before posting. Record PayPal fees separately when categorising gross sales.
+        </p>
         <div class="rec-toolbar">
           <label for="rec-import-file" class="btn btn-ocr btn-sm" style="cursor: pointer;">
-            Import Statement (CSV / OFX)
+            Import Bank / PayPal Statement
           </label>
           <input
             id="rec-import-file"

@@ -30,34 +30,33 @@ function endOfDayIso(dateStr) {
  * CSV & OFX / QFX Bank Statement Parser (Pure, Zero-Dependency)
  * ============================================================================ */
 
-function parseCsvLine(line) {
-  const fields = [];
-  let current = '';
-  let inQuotes = false;
-  for (let i = 0; i < line.length; i += 1) {
-    const ch = line[i];
-    if (inQuotes) {
-      if (ch === '"') {
-        if (line[i + 1] === '"') {
-          current += '"';
-          i += 1;
-        } else {
-          inQuotes = false;
-        }
-      } else {
-        current += ch;
-      }
-    } else if (ch === '"') {
-      inQuotes = true;
-    } else if (ch === ',') {
-      fields.push(current.trim());
-      current = '';
-    } else {
-      current += ch;
-    }
+function parseCsvRows(text, delimiter = ',') {
+  const rows = [];
+  let row = [], field = '', quoted = false;
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (ch === '"') {
+      if (quoted && text[i + 1] === '"') { field += '"'; i += 1; }
+      else quoted = !quoted;
+    } else if (!quoted && ch === delimiter) {
+      row.push(field.trim()); field = '';
+    } else if (!quoted && (ch === '\n' || ch === '\r')) {
+      if (ch === '\r' && text[i + 1] === '\n') i += 1;
+      row.push(field.trim());
+      if (row.some(Boolean)) rows.push(row);
+      row = []; field = '';
+    } else field += ch;
   }
-  fields.push(current.trim());
-  return fields;
+  if (quoted) throw new LedgerError('CSV contains an unterminated quoted field.', 400);
+  row.push(field.trim());
+  if (row.some(Boolean)) rows.push(row);
+  return rows;
+}
+
+function isStatementDate(date) {
+  if (!date) return false;
+  const parsed = new Date(`${date}T00:00:00Z`);
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date;
 }
 
 function parseFlexibleDateToIso(raw, dateFormat = 'DMY') {
@@ -183,80 +182,87 @@ function parseOfxStatement(text, { invertSign = false } = {}) {
   return { format: 'ofx', transactions };
 }
 
-function parseCsvStatement(text, { dateFormat = 'DMY', invertSign = false } = {}) {
-  const rawLines = String(text || '')
-    .replace(/^\uFEFF/, '')
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter(Boolean);
-
-  if (rawLines.length < 2) {
-    throw new LedgerError('CSV statement must contain a header row and at least one transaction row.', 400);
+function parseCsvStatement(text, { dateFormat = 'DMY', invertSign = false, source = 'auto', currency = '' } = {}) {
+  const raw = String(text || '').replace(/^\uFEFF/, '');
+  // Detect common export separators from the header, respecting quoted fields.
+  const rows = [',', ';', '\t'].map((delimiter) => parseCsvRows(raw, delimiter))
+    .sort((a, b) => (b[0]?.length || 0) - (a[0]?.length || 0))[0];
+  if (rows.length < 2) throw new LedgerError('CSV statement must contain a header row and at least one transaction row.', 400);
+  const headers = rows[0].map((h) => h.toLowerCase().replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ').trim());
+  const findCol = (patterns) => {
+    for (const pattern of patterns) {
+      const index = headers.findIndex((h) => pattern.test(h));
+      if (index !== -1) return index;
+    }
+    return -1;
+  };
+  const paypal = source === 'paypal' || (source === 'auto' && headers.includes('net') && headers.includes('gross') && headers.includes('fee'));
+  const dateCol = findCol([/^date$/, /trans.*date/, /post.*date/, /value.*date/]);
+  const descCol = findCol([/^description$/, /^narrative$/, /^details?$/, /^payee$/, /^memo$/, /^merchant$/, /^name$/, /^type$/]);
+  const typeCol = findCol([/^type$/]);
+  const idCol = findCol([/^transaction id$/, /^reference$/, /^reference number$/, /^id$/]);
+  const currencyCol = findCol([/^currency$/, /^currency code$/]);
+  const statusCol = findCol([/^status$/]);
+  const amountCol = paypal ? findCol([/^net$/, /^net amount$/]) : findCol([/^amount$/, /^transaction amount$/, /^net amount$/, /^net$/, /^value$/, /^amt$/]);
+  const debitCol = findCol([/^debit(?: amount)?$/, /^withdrawal/, /^outflow/, /^money\s*out/, /^dr$/]);
+  const creditCol = findCol([/^credit(?: amount)?$/, /^deposit/, /^inflow/, /^money\s*in/, /^cr$/]);
+  if (dateCol === -1) throw new LedgerError('Could not find a Date column in the CSV header. Use Date, Description, Amount or Date, Description, Debit, Credit.', 400);
+  if (amountCol === -1 && (paypal || (debitCol === -1 && creditCol === -1))) {
+    throw new LedgerError(paypal ? 'PayPal CSV must include a Net column. Export transaction activity with balance-affecting transactions.' : 'Could not find an Amount (or Debit/Credit) column in the CSV header.', 400);
   }
-
-  const headers = parseCsvLine(rawLines[0]).map((h) => h.toLowerCase().replace(/[^a-z0-9\s]/g, '').trim());
-
-  const findCol = (patterns) => headers.findIndex((h) => patterns.some((p) => p.test(h)));
-
-  const dateCol = findCol([/^date$/, /trans.*date/, /post.*date/, /value.*date/, /\bdate\b/]);
-  const descCol = findCol([/^description$/, /^narrative$/, /^details?$/, /^payee$/, /^memo$/, /^merchant$/, /desc|memo|payee|narrat/]);
-  const amountCol = findCol([/^amount$/, /net\s*amount/, /value/, /^amt$/]);
-  const debitCol = findCol([/^debit$/, /^withdrawal/, /^outflow/, /^money\s*out/, /^dr$/]);
-  const creditCol = findCol([/^credit$/, /^deposit/, /^inflow/, /^money\s*in/, /^cr$/]);
-
-  if (dateCol === -1) {
-    throw new LedgerError('Could not find a Date column in the CSV header.', 400);
-  }
-  if (amountCol === -1 && debitCol === -1 && creditCol === -1) {
-    throw new LedgerError('Could not find an Amount (or Debit/Credit) column in the CSV header.', 400);
-  }
-
-  const transactions = [];
-  for (let i = 1; i < rawLines.length; i += 1) {
-    const cols = parseCsvLine(rawLines[i]);
+  const transactions = [], skippedRows = [], seenIds = new Map(), currencies = new Set();
+  for (let i = 1; i < rows.length; i += 1) {
+    const cols = rows[i];
+    const skip = (reason) => skippedRows.push({ row: i + 1, reason });
+    if (cols.length !== headers.length) { skip('Column count does not match the header.'); continue; }
     const date = parseFlexibleDateToIso(cols[dateCol], dateFormat);
-    if (!date) continue;
-
-    let amountCents = null;
-    if (amountCol !== -1 && cols[amountCol] !== undefined && cols[amountCol] !== '') {
-      amountCents = parseStatementMoneyToCents(cols[amountCol]);
-    } else {
+    if (!isStatementDate(date)) { skip('Invalid or missing date.'); continue; }
+    if (paypal && statusCol !== -1 && /^(pending|denied|failed|cancelled|canceled|voided)$/i.test(cols[statusCol])) {
+      skip('PayPal transaction is not completed.'); continue;
+    }
+    let amountCents;
+    if (amountCol !== -1 && cols[amountCol] !== '') amountCents = parseStatementMoneyToCents(cols[amountCol]);
+    else {
       const dr = debitCol !== -1 ? parseStatementMoneyToCents(cols[debitCol]) : null;
       const cr = creditCol !== -1 ? parseStatementMoneyToCents(cols[creditCol]) : null;
-      // On a bank CSV with Debit/Credit columns: bank "Debit" = withdrawal (-), bank "Credit" = deposit (+)
-      const depositCents = cr !== null ? Math.abs(cr) : 0;
-      const withdrawalCents = dr !== null ? Math.abs(dr) : 0;
-      if (depositCents > 0 || withdrawalCents > 0) {
-        amountCents = depositCents - withdrawalCents;
+      if ((debitCol !== -1 && cols[debitCol] && dr === null) || (creditCol !== -1 && cols[creditCol] && cr === null)) {
+        skip('Invalid debit or credit amount.'); continue;
       }
+      amountCents = Math.abs(cr || 0) - Math.abs(dr || 0);
     }
-
-    if (amountCents === null || amountCents === 0) continue;
+    if (amountCents === null || amountCents === undefined) { skip('Invalid or missing amount.'); continue; }
+    if (amountCents === 0) { skip('Zero amount; no balance movement.'); continue; }
+    const rowCurrency = currencyCol !== -1 ? cols[currencyCol].toUpperCase() : '';
+    if (currencyCol !== -1 && !/^[A-Z]{3}$/.test(rowCurrency)) { skip('Invalid or missing currency.'); continue; }
+    if (rowCurrency) currencies.add(rowCurrency);
+    if (currency && rowCurrency && rowCurrency !== currency.toUpperCase()) {
+      throw new LedgerError(`Statement row ${i + 1} is in ${rowCurrency}, but this bookkeeping system uses ${currency}. Export only ${currency} transactions; currency conversion is not performed.`, 400);
+    }
     if (invertSign) amountCents = -amountCents;
-
-    const description =
-      (descCol !== -1 && cols[descCol] ? cols[descCol] : `Statement row #${i}`).slice(0, 180);
-
-    transactions.push({
-      id: `csv-${i}`,
-      date,
-      description,
-      amountCents,
-    });
+    const id = idCol !== -1 && cols[idCol] ? cols[idCol] : `csv-${i}`;
+    // PayPal IDs are stable across exports. Reject conflicting repeats rather than losing money movements.
+    if (paypal && idCol !== -1 && cols[idCol]) {
+      const signature = `${date}:${amountCents}:${rowCurrency}`;
+      if (seenIds.has(id)) {
+        if (seenIds.get(id) !== signature) throw new LedgerError(`PayPal transaction ${id} has conflicting rows. Export balance-affecting activity only.`, 400);
+        skip('Duplicate PayPal transaction ID.'); continue;
+      }
+      seenIds.set(id, signature);
+    }
+    const description = [descCol !== -1 ? cols[descCol] : '', paypal && typeCol !== descCol && typeCol !== -1 ? cols[typeCol] : ''].filter(Boolean).join(' — ') || `Statement row #${i}`;
+    transactions.push({ id, date, description: description.slice(0, 180), amountCents });
   }
-
-  return { format: 'csv', transactions };
+  if (currencies.size > 1) throw new LedgerError('The CSV contains multiple currencies. Export one currency per statement; currency conversion is not performed.', 400);
+  if (!transactions.length) throw new LedgerError('No valid non-zero transactions found. Check the dates, amount columns, and completed transaction status.', 400);
+  return { format: 'csv', source: paypal ? 'paypal' : 'bank', transactions, skippedRows };
 }
 
-export function parseBankStatement(content, { dateFormat = 'DMY', invertSign = false } = {}) {
+export function parseBankStatement(content, options = {}) {
   const text = String(content || '').trim();
-  if (!text) {
-    throw new LedgerError('Uploaded statement file is empty.', 400);
-  }
-  if (/<OFX>/i.test(text) || /<STMTTRN>/i.test(text)) {
-    return parseOfxStatement(text, { invertSign });
-  }
-  return parseCsvStatement(text, { dateFormat, invertSign });
+  if (!text) throw new LedgerError('Uploaded statement file is empty.', 400);
+  if (/<OFX>/i.test(text) || /<STMTTRN>/i.test(text)) return parseOfxStatement(text, options);
+  if (options.source && !['auto', 'bank', 'paypal'].includes(options.source)) throw new LedgerError('Choose Auto, Bank, or PayPal as the statement source.', 400);
+  return parseCsvStatement(text, options);
 }
 
 /* ============================================================================
@@ -806,12 +812,15 @@ export function createReconciliation(db, ledger) {
 
   function importAndMatchStatement(
     reconciliationId,
-    { content, dateFormat = 'DMY', invertSign = null, autoClear = true } = {},
+    { content, dateFormat = 'DMY', invertSign = null, autoClear = true, source = 'auto' } = {},
     ledgerId = null,
     actor = null
   ) {
     if (actor && !actorHasPermission(actor, 'journal.create')) {
       throw new LedgerError('Permission "journal.create" is required to import bank statements.', 403);
+    }
+    if (Buffer.byteLength(String(content || ''), 'utf8') > 10 * 1024 * 1024) {
+      throw new LedgerError('Statement files must be no larger than 10 MB.', 413);
     }
     const recRow = selectRecRowById(reconciliationId, ledgerId);
     if (recRow.status !== 'in_progress') {
@@ -824,10 +833,12 @@ export function createReconciliation(db, ledger) {
 
     const parsed = parseBankStatement(content, {
       dateFormat,
+      source,
+      currency: ledger.resolveLedger(recRow.ledgerId).currency,
       invertSign: effectiveInvert,
     });
 
-    const candidateLines = workspaceBefore.lines.filter((l) => !l.isCleared);
+    const candidateLines = workspaceBefore.lines;
     const usedLineIds = new Set();
     const matched = [];
     const unmatched = [];
@@ -858,7 +869,7 @@ export function createReconciliation(db, ledger) {
           matchedEntryId: bestLine.entryId,
           dateDiffDays: Math.round(bestDiffDays),
         });
-        if (autoClear) autoClearLineIds.push(bestLine.lineId);
+        if (autoClear && !bestLine.isCleared) autoClearLineIds.push(bestLine.lineId);
       } else {
         unmatched.push(tx);
       }
@@ -876,6 +887,8 @@ export function createReconciliation(db, ledger) {
 
     return {
       format: parsed.format,
+      source: parsed.source || 'bank',
+      skippedRows: parsed.skippedRows || [],
       totalImported: parsed.transactions.length,
       matchedCount: matched.length,
       unmatchedCount: unmatched.length,

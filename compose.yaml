@@ -1,0 +1,30 @@
+services:
+  entry:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${ENTRY_WEB_PORT:-3000}:3000"
+    environment:
+      ENTRY_REQUIRE_SECURE_ADMIN: "1"
+      ENTRY_BOOTSTRAP_PASSWORD_FILE: /run/secrets/entry_bootstrap_password
+    secrets:
+      - entry_bootstrap_password
+    volumes:
+      - entry-data:/app/data
+    init: true
+    stop_grace_period: 30s
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    profiles: [cloudflare]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on:
+      entry:
+        condition: service_healthy
+volumes:
+  entry-data:
+secrets:
+  entry_bootstrap_password:
+    file: ${ENTRY_BOOTSTRAP_PASSWORD_PATH:-./.secrets/entry-admin-password}

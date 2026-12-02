@@ -19,7 +19,7 @@
   - Built-in country presets for **Australia (10% GST + ATO BAS boxes `G1`/`G10`/`G11`/`1A`/`1B`/`W1`/`W2`/`NET`)**, **New Zealand (15% GST)**, **United Kingdom (20%/5%/0% VAT + HMRC Boxes 1–7)**, **European Union (VAT)**, **Canada (GST/HST)**, **United States (non-recoverable Sales Tax)**, and **Custom** tax codes.
   - Auto-provisions `2200 Tax Collected` and `2210 Tax Paid (Clearing)` accounts, supports Tax-Inclusive & Tax-Exclusive entry with exact integer-cent math, and posts one-click **Tax / BAS Settlement** entries.
 - **Month-End, Sub-Ledgers & Operations:**
-  - **Bank & Credit Card Reconciliation** with CSV/OFX import.
+  - **Bank, PayPal & Credit Card Reconciliation** with bank CSV, PayPal activity CSV (Net), and OFX/QFX import; selectable date order, currency validation, and skipped-row details.
   - **Recurring & Formula Templates**, **Adjusting Entries** (zero-cash guardrail), and **Auto-Reversing Accruals**.
   - **Monthly Fiscal Periods** (`OPEN` / `SOFT_CLOSED` / `CLOSED`) with closing checklist and automated **Year-End Close**.
   - **Accounts Payable (AP):** Vendors, Purchase Orders, Vendor Bills, Bill Payments, AP Aging.

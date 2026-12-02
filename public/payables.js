@@ -307,8 +307,8 @@ export function initPayablesUI({
     if (els.agingGlCheck) {
       const ok = aging.reconcilesToGl;
       els.agingGlCheck.innerHTML = ok
-        ? `<span style="color: #065f46; font-weight: 600;">&#10003; Reconciled to GL Accounts Payable (${formatCents(aging.glApBalanceCents)} as of ${escapeHtml(aging.asOf)})</span>`
-        : `<span style="color: #991b1b; font-weight: 600;">Aging (${formatCents(aging.totals.totalCents)}) differs from GL AP (${formatCents(aging.glApBalanceCents)}) by ${formatCents(aging.reconciliationDifferenceCents)}.</span>`;
+        ? `<span style="color: var(--ok-text); font-weight: 600;">&#10003; Reconciled to GL Accounts Payable (${formatCents(aging.glApBalanceCents)} as of ${escapeHtml(aging.asOf)})</span>`
+        : `<span style="color: var(--err-text); font-weight: 600;">Aging (${formatCents(aging.totals.totalCents)}) differs from GL AP (${formatCents(aging.glApBalanceCents)}) by ${formatCents(aging.reconciliationDifferenceCents)}.</span>`;
     }
 
     if (!aging.vendors.length) {

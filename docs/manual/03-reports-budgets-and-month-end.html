@@ -159,7 +159,7 @@
 <ol>
   <li>Go to <strong>Chart of Accounts</strong> and click <strong><code>Reconcile</code></strong> next to any Cash, Bank, or Credit Card account.</li>
   <li>Enter your bank statement's <strong>Statement Date</strong> and <strong>Statement Ending Balance</strong>, then click <strong>Start Reconciliation</strong>.</li>
-  <li>Check off each ledger transaction that appears on your bank statement — or click <strong>Import Statement (CSV / OFX / QFX)</strong> to upload your bank download and let Entry auto-match rows for you!</li>
+  <li>Check off each ledger transaction that appears on your bank statement — or choose the statement source and date order, then click <strong>Import Bank / PayPal Statement</strong>. Entry accepts bank CSVs with Date, Description, Amount (or Debit/Credit), PayPal activity CSVs with Date, Name, Gross, Fee, Net, Currency, and Transaction ID, plus OFX/QFX. Comma, semicolon, and tab separators and quoted multiline descriptions are supported. PayPal uses Net for balance matching; record fees separately when categorising gross sales. Export only the bookkeeping system’s currency. Review skipped-row details and select an offset account for each unmatched transaction before choosing Post &amp; Clear. Reimporting recognises already-cleared ledger entries.</li>
   <li>Spot a missing <code>AUD 10</code> bank fee or <code>AUD 3.50</code> interest? Use the inline <strong>Quick-Post Bank Fee / Interest</strong> form right inside the reconciliation workspace.</li>
   <li>Watch the live summary bar: once <strong><code>Difference === AUD 0.00</code></strong>, click <strong>Finish Reconciliation</strong>. Reconciled lines are locked against accidental voiding.</li>
 </ol>

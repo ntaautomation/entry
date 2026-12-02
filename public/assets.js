@@ -228,9 +228,9 @@ export function initAssetsUI({
     const nbv = activeDisposingAsset.bookValueCents;
     const gl = proceedsCents - nbv;
     if (gl > 0) {
-      els.disposePreview.innerHTML = `Book Value: <strong>${formatCents(nbv)}</strong> → <strong style="color: #065f46;">Gain on Disposal: ${formatCents(gl)}</strong>`;
+      els.disposePreview.innerHTML = `Book Value: <strong>${formatCents(nbv)}</strong> → <strong style="color: var(--ok-text);">Gain on Disposal: ${formatCents(gl)}</strong>`;
     } else if (gl < 0) {
-      els.disposePreview.innerHTML = `Book Value: <strong>${formatCents(nbv)}</strong> → <strong style="color: #991b1b;">Loss on Disposal: ${formatCents(-gl)}</strong>`;
+      els.disposePreview.innerHTML = `Book Value: <strong>${formatCents(nbv)}</strong> → <strong style="color: var(--err-text);">Loss on Disposal: ${formatCents(-gl)}</strong>`;
     } else {
       els.disposePreview.innerHTML = `Book Value: <strong>${formatCents(nbv)}</strong> → <strong>No Gain or Loss ($0.00)</strong>`;
     }

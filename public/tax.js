@@ -371,7 +371,7 @@ export function renderTaxReturnReport(data, { escapeHtml, formatCents, hasPerm, 
       ${
         canSettle
           ? `
-        <div class="card no-print" style="background: var(--surface-alt, #f8fafc); border: 1px solid var(--border); padding: 14px; margin-top: 12px;">
+        <div class="card no-print" style="background: var(--surface-subtle); border: 1px solid var(--border); padding: 14px; margin-top: 12px;">
           <h4 style="margin: 0 0 6px;">Post ${escapeHtml(settings.taxLabel)} Settlement Entry</h4>
           <p class="muted" style="margin: 0 0 12px; font-size: 13px;">
             Clears ${escapeHtml(settings.taxLabel)} Collected and ${escapeHtml(settings.taxLabel)} Paid for this period and posts the net ${net >= 0 ? 'payment' : 'refund'} (${formatCents(Math.abs(net))}) against your bank account.
